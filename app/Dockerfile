@@ -1,25 +1,34 @@
-# specify node.js image
-FROM node:22-alpine
+# Build Stage
 
-# use production node environment by default
-ENV NODE_ENV=production
+FROM node:24-alpine AS builder
 
-# set working directory.
 WORKDIR /app
 
-# download dependencies while using Docker's caching
-RUN --mount=type=bind,source=package.json,target=package.json \
-    --mount=type=bind,source=package-lock.json,target=package-lock.json \
-    --mount=type=cache,target=/root/.npm \
+RUN apk add --no-cache python3 make g++
+
+COPY package*.json ./
+
+RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev
 
-RUN mkdir -p /var/lib/kutt
+# Prod Stage
 
-# copy the rest of source files into the image
-COPY . .
+FROM node:24-alpine AS prod
 
-# expose the port that the app listens on
+ENV NODE_ENV=production
+
+WORKDIR /app
+
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node . .
+
+RUN mkdir -p /var/lib/kutt && chown node:node /var/lib/kutt
+
+USER node
+
 EXPOSE 3000
 
-# intialize database and run the app
-CMD npm run migrate && npm start
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/ > /dev/null || exit 1
+
+  CMD ["sh", "-c", "npm run migrate && exec node server/server.js --production"]
