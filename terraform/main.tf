@@ -38,3 +38,18 @@ resource "azurerm_postgresql_flexible_server" "main" {
 
 }
 
+resource "azurerm_postgresql_flexible_server_database" "main" {
+  name      = "acakuttdb"
+  server_id = azurerm_postgresql_flexible_server.main.id
+  collation = "en_US.utf8"
+  charset   = "UTF8"
+
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "azure" {
+  name             = "allow-azure-services"
+  server_id        = azurerm_postgresql_flexible_server.main.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
+
+}
