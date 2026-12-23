@@ -3,3 +3,9 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
+
+variable "jwt_secret" {
+  description = "Signs Kutt's login tokens"
+  type        = string
+  sensitive   = true
+}
