@@ -85,7 +85,7 @@ resource "azurerm_container_app" "kutt" {
       }
       env {
         name  = "DB_HOST"
-        value = azurerm_postgresql_flexible_server.main.fqdn
+        value = module.database.fqdn
       }
       env {
         name  = "DB_PORT"
@@ -93,11 +93,11 @@ resource "azurerm_container_app" "kutt" {
       }
       env {
         name  = "DB_NAME"
-        value = azurerm_postgresql_flexible_server_database.main.name
+        value = module.database.database_name
       }
       env {
         name  = "DB_USER"
-        value = azurerm_postgresql_flexible_server.main.administrator_login
+        value = module.database.administrator_login
       }
       env {
         name  = "DB_SSL"
