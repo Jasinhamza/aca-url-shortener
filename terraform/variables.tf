@@ -9,3 +9,8 @@ variable "jwt_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "image_tag" {
+  description = "0d123c7"
+  type        = string
+}

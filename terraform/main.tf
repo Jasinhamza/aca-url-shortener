@@ -11,14 +11,6 @@ resource "azurerm_resource_group" "main" {
   tags     = local.tags
 }
 
-resource "azurerm_container_registry" "acr" {
-  name                = "acakuttjasin"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
-  sku                 = "Basic"
-  admin_enabled       = false
-  tags                = local.tags
-}
 
 resource "azurerm_postgresql_flexible_server" "main" {
   name                          = "psql-urlshortener-jasin"
@@ -84,11 +76,6 @@ resource "azurerm_user_assigned_identity" "main" {
 
 }
 
-resource "azurerm_role_assignment" "acr" {
-  scope                = azurerm_container_registry.acr.id
-  role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.main.principal_id
-}
 
 resource "azurerm_container_app" "kutt" {
   name                         = "ca-kutt"
@@ -97,6 +84,8 @@ resource "azurerm_container_app" "kutt" {
   revision_mode                = "Single"
   tags                         = local.tags
 
+  workload_profile_name = "Consumption"
+
   identity {
     type         = "UserAssigned"
     identity_ids = [azurerm_user_assigned_identity.main.id]
@@ -104,7 +93,7 @@ resource "azurerm_container_app" "kutt" {
   }
 
   registry {
-    server   = azurerm_container_registry.acr.login_server
+    server   = data.azurerm_container_registry.acr.login_server
     identity = azurerm_user_assigned_identity.main.id
   }
 
@@ -133,7 +122,7 @@ resource "azurerm_container_app" "kutt" {
 
     container {
       name   = "kutt"
-      image  = "${azurerm_container_registry.acr.login_server}/kutt:v1"
+      image  = "${data.azurerm_container_registry.acr.login_server}/kutt:${var.image_tag}"
       cpu    = 0.5
       memory = "1Gi"
 
@@ -179,4 +168,15 @@ resource "azurerm_container_app" "kutt" {
       }
     }
   }
+}
+
+data "azurerm_container_registry" "acr" {
+  name                = "acrkuttjasin"
+  resource_group_name = "rg-bootstrap"
+}
+
+resource "azurerm_role_assignment" "acr_pull" {
+  scope                = data.azurerm_container_registry.acr.id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_user_assigned_identity.main.principal_id
 }
