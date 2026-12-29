@@ -11,6 +11,6 @@ variable "jwt_secret" {
 }
 
 variable "image_tag" {
-  description = "0d123c7"
+  description = "Git SHA of the Kutt image to run"
   type        = string
 }
